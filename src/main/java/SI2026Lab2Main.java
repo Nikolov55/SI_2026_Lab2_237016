@@ -7,11 +7,11 @@ class Book {
     private String genre;
     private boolean borrowed;
 
-    public Book(String title, String author, String genre, boolean borrowed) {
+    public Book(String title, String author, String genre) {
         this.title = title;
         this.author = author;
         this.genre = genre;
-        this.borrowed = borrowed;
+        this.borrowed = false;
     }
 
     public String getTitle() {
@@ -40,57 +40,123 @@ class Book {
     }
 }
 
-public class SI2026Lab2Main {
+class Library {
     private List<Book> books;
 
-    public SI2026Lab2Main(List<Book> books) {
-        this.books = books;
+    public Library() {
+        books = new ArrayList<>();
+    }
+
+    public void addBook(Book book) {
+        books.add(book);
     }
 
     public List<Book> searchBookByTitle(String title) {
-        List<Book> result = new ArrayList<>();
+        if (title.isEmpty()){
+            throw new IllegalArgumentException("Invalid title");
+        }
+        List<Book> results = new ArrayList<Book>();
         for (Book book : books) {
             if (book.getTitle().equalsIgnoreCase(title) && !book.isBorrowed()) {
-                result.add(book);
+                results.add(book);
             }
         }
-        if (result.isEmpty()) {
+        if (results.isEmpty()) {
             return null;
         }
-        return result;
+        return results;
     }
 
     public void borrowBook(String title, String author) {
-        if (title.isEmpty() || author.isEmpty()) {
-            throw new IllegalArgumentException("Title and author cannot be empty!");
+        if (title.isEmpty() || author.isEmpty()){
+            throw new IllegalArgumentException("Invalid search query");
         }
         for (Book book : books) {
-            if (book.getTitle().equalsIgnoreCase(title) && book.getAuthor().equalsIgnoreCase(author) && !book.isBorrowed()) {
-                book.setBorrowed(true);
+            if (book.getTitle().equalsIgnoreCase(title) && book.getAuthor().equalsIgnoreCase(author)) {
+                if (!book.isBorrowed()) {
+                    book.setBorrowed(true);
+                    System.out.println("Borrowed successfully");
+                } else {
+                    throw new RuntimeException("Book is already borrowed.");
+                }
                 return;
+            }
+        }
+        throw new RuntimeException("Book not found");
+    }
+
+    public void returnBook(String title) {
+        if (title.isEmpty()){
+            throw new IllegalArgumentException("Invalid title");
+        }
+        for (Book book : books) {
+            if (book.getTitle().equalsIgnoreCase(title)) {
+                if (book.isBorrowed()) {
+                    book.setBorrowed(false);
+                    System.out.println("Book returned.");
+                } else {
+                    throw new RuntimeException("Book was not borrowed.");
+                }
+                return;
+            }
+        }
+        throw new RuntimeException("Book not found.");
+    }
+
+    public void printBooksByGenre(String genre) {
+        for (Book book : books) {
+            if (book.getGenre().equalsIgnoreCase(genre)) {
+                System.out.println(book);
             }
         }
     }
 
-    public static void main(String[] args) {
-        List<Book> books = new ArrayList<>();
-        books.add(new Book("Clean Code", "Robert C. Martin", "Programming", false));
-        books.add(new Book("Effective Java", "Joshua Bloch", "Programming", false));
-        books.add(new Book("The Hobbit", "J.R.R. Tolkien", "Fantasy", true));
-        books.add(new Book("1984", "George Orwell", "Dystopian", false));
-
-        SI2026Lab2Main library = new SI2026Lab2Main(books);
-
-        System.out.println("Searching for 'Clean Code':");
-        List<Book> result = library.searchBookByTitle("Clean Code");
-        if (result != null) {
-            result.forEach(System.out::println);
-        } else {
-            System.out.println("No available books found.");
+    public int countBooksByGenre(String genre) {
+        int count = 0;
+        for (Book book : books) {
+            if (book.getGenre().equalsIgnoreCase(genre)) {
+                count++;
+            }
         }
+        return count;
+    }
 
-        System.out.println("\nBorrowing 'Effective Java' by 'Joshua Bloch':");
-        library.borrowBook("Effective Java", "Joshua Bloch");
-        System.out.println("Borrowed successfully.");
+    public int countAvailableBooks() {
+        int count = 0;
+        for (Book book : books) {
+            if (!book.isBorrowed()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    public void printBorrowedBooks() {
+        for (Book book : books) {
+            if (book.isBorrowed()) {
+                System.out.println(book);
+            }
+        }
+    }
+}
+
+public class SI2026Lab2Main {
+    public static void main(String[] args) {
+        Library library = new Library();
+
+        library.addBook(new Book("Clean Code", "Robert C. Martin", "Programming"));
+        library.addBook(new Book("Effective Java", "Joshua Bloch", "Programming"));
+        library.addBook(new Book("The Hobbit", "J.R.R. Tolkien", "Fantasy"));
+        library.addBook(new Book("1984", "George Orwell", "Dystopian"));
+
+        System.out.println("Library initialized.");
+
+        System.out.println("Search Clean Code: " + library.searchBookByTitle("Clean Code"));
+        System.out.println("Search Harry Potter: " + library.searchBookByTitle("Harry Potter"));
+
+        library.printBooksByGenre("Programming");
+        library.borrowBook("The Hobbit", "J.R.R. Tolkien");
+
+        System.out.println("Programming books: " + library.countBooksByGenre("Programming"));
     }
 }

@@ -1,123 +1,165 @@
 import org.junit.Test;
-import java.util.ArrayList;
 import java.util.List;
 import static org.junit.Assert.*;
 
 public class SI2026Lab2Test {
 
-    // =====================================================================
-    // Task 5: Every Statement criterion for searchBookByTitle
-    // =====================================================================
+    // =========================================================================
+    // Барање 5 — Every Statement критериум за searchBookByTitle
+    // Минимален број тест случаи: 3
+    // =========================================================================
     @Test
     public void searchBookEveryStatementTest() {
-        // Test 1: Book with matching title exists and is NOT borrowed
-        // Covers: result init, loop (true), if condition (true), result.add, loop (false), isEmpty (false), return result
-        List<Book> books1 = new ArrayList<>();
-        books1.add(new Book("Clean Code", "Robert C. Martin", "Programming", false));
-        SI2026Lab2Main library1 = new SI2026Lab2Main(books1);
-        List<Book> result1 = library1.searchBookByTitle("Clean Code");
-        assertNotNull(result1);
-        assertEquals(1, result1.size());
-
-        // Test 2: Book with matching title exists but is BORROWED (result stays empty)
-        // Covers: result init, loop (true), if condition (false), loop (false), isEmpty (true), return null
-        List<Book> books2 = new ArrayList<>();
-        books2.add(new Book("Clean Code", "Robert C. Martin", "Programming", true));
-        SI2026Lab2Main library2 = new SI2026Lab2Main(books2);
-        List<Book> result2 = library2.searchBookByTitle("Clean Code");
-        assertNull(result2);
-    }
-
-    // =====================================================================
-    // Task 7: Every Branch criterion for borrowBook
-    // =====================================================================
-    @Test
-    public void borrowBookEveryBranchTest() {
-        List<Book> books = new ArrayList<>();
-        books.add(new Book("Clean Code", "Robert C. Martin", "Programming", false));
-        SI2026Lab2Main library = new SI2026Lab2Main(books);
-
-        // Test 1: title is empty -> if (isEmpty || isEmpty) = TRUE -> throws exception
+        // Тест 1: Празен наслов → фрла IllegalArgumentException
+        // Покрива: if(title.isEmpty()) [TRUE], throw IllegalArgumentException
+        Library lib1 = new Library();
+        lib1.addBook(new Book("Clean Code", "Robert C. Martin", "Programming"));
         try {
-            library.borrowBook("", "Robert C. Martin");
+            lib1.searchBookByTitle("");
             fail("Expected IllegalArgumentException");
         } catch (IllegalArgumentException e) {
-            // Branch TRUE of first if: correctly thrown
+            assertEquals("Invalid title", e.getMessage());
         }
 
-        // Test 2: valid inputs but book NOT in library -> loop exits without match (loop TRUE then FALSE, inner if FALSE)
-        library.borrowBook("Effective Java", "Joshua Bloch");
-        // no exception thrown, book simply not found
+        // Тест 2: Книга постои и НЕ е изнајмена → враќа листа
+        // Покрива: if(isEmpty)[FALSE], results=new ArrayList, for[TRUE], if(matches&&!borrowed)[TRUE],
+        //          results.add, for[FALSE], if(results.isEmpty())[FALSE], return results
+        Library lib2 = new Library();
+        lib2.addBook(new Book("Clean Code", "Robert C. Martin", "Programming"));
+        List<Book> result2 = lib2.searchBookByTitle("Clean Code");
+        assertNotNull(result2);
+        assertEquals(1, result2.size());
 
-        // Test 3: book found -> inner if = TRUE -> setBorrowed(true), return
-        library.borrowBook("Clean Code", "Robert C. Martin");
-        assertTrue(books.get(0).isBorrowed());
+        // Тест 3: Книга постои но е изнajмена → враќа null
+        // Покрива: if(matches&&!borrowed)[FALSE], if(results.isEmpty())[TRUE], return null
+        Library lib3 = new Library();
+        Book borrowedBook = new Book("Clean Code", "Robert C. Martin", "Programming");
+        borrowedBook.setBorrowed(true);
+        lib3.addBook(borrowedBook);
+        List<Book> result3 = lib3.searchBookByTitle("Clean Code");
+        assertNull(result3);
     }
 
-    // =====================================================================
-    // Task 9a: Multiple Condition for searchBookByTitle
-    // Condition: book.getTitle().equalsIgnoreCase(title) && !book.isBorrowed()
-    // A = title matches,  B = !isBorrowed()
-    // =====================================================================
+    // =========================================================================
+    // Барање 7 — Every Branch критериум за borrowBook
+    // Минимален број тест случаи: 4
+    // =========================================================================
+    @Test
+    public void borrowBookEveryBranchTest() {
+        // Тест 1: Празен наслов → фрла IllegalArgumentException
+        // Гранка: if(isEmpty||isEmpty) = TRUE
+        Library lib1 = new Library();
+        lib1.addBook(new Book("Clean Code", "Robert C. Martin", "Programming"));
+        try {
+            lib1.borrowBook("", "Robert C. Martin");
+            fail("Expected IllegalArgumentException");
+        } catch (IllegalArgumentException e) {
+            assertEquals("Invalid search query", e.getMessage());
+        }
+
+        // Тест 2: Книгата не постои во библиотеката → фрла RuntimeException "Book not found"
+        // Гранки: if(isEmpty) = FALSE, for[TRUE], outer if[FALSE], for[FALSE], throw "not found"
+        Library lib2 = new Library();
+        lib2.addBook(new Book("Effective Java", "Joshua Bloch", "Programming"));
+        try {
+            lib2.borrowBook("Clean Code", "Robert C. Martin");
+            fail("Expected RuntimeException");
+        } catch (RuntimeException e) {
+            assertEquals("Book not found", e.getMessage());
+        }
+
+        // Тест 3: Книгата постои и НЕ е изнajмена → позajмена успешно
+        // Гранки: if(isEmpty) = FALSE, for[TRUE], outer if[TRUE], inner if(!borrowed)[TRUE], setBorrowed
+        Library lib3 = new Library();
+        Book book3 = new Book("Clean Code", "Robert C. Martin", "Programming");
+        lib3.addBook(book3);
+        lib3.borrowBook("Clean Code", "Robert C. Martin");
+        assertTrue(book3.isBorrowed());
+
+        // Тест 4: Книгата постои но е веќе изнajмена → фрла RuntimeException "already borrowed"
+        // Гранки: if(isEmpty) = FALSE, for[TRUE], outer if[TRUE], inner if(!borrowed)[FALSE], throw "already borrowed"
+        Library lib4 = new Library();
+        Book book4 = new Book("Clean Code", "Robert C. Martin", "Programming");
+        book4.setBorrowed(true);
+        lib4.addBook(book4);
+        try {
+            lib4.borrowBook("Clean Code", "Robert C. Martin");
+            fail("Expected RuntimeException");
+        } catch (RuntimeException e) {
+            assertEquals("Book is already borrowed.", e.getMessage());
+        }
+    }
+
+    // =========================================================================
+    // Барање 9а — Multiple Condition за searchBookByTitle
+    // Услов: book.getTitle().equalsIgnoreCase(title) && !book.isBorrowed()
+    // A = наслов се совпаѓа,  B = книгата не е изнajмена
+    // Минимален број тест случаи: 4
+    // =========================================================================
     @Test
     public void searchBookMultipleConditionTest() {
-        // A=T, B=T: title matches, not borrowed -> condition TRUE -> book added to result
-        List<Book> books1 = new ArrayList<>();
-        books1.add(new Book("Clean Code", "Robert C. Martin", "Programming", false));
-        List<Book> r1 = new SI2026Lab2Main(books1).searchBookByTitle("Clean Code");
+        // A=T, B=T → услов TRUE → книга се додава → враќа листа
+        Library lib1 = new Library();
+        lib1.addBook(new Book("Clean Code", "Robert C. Martin", "Programming"));
+        List<Book> r1 = lib1.searchBookByTitle("Clean Code");
         assertNotNull(r1);
         assertEquals(1, r1.size());
 
-        // A=T, B=F: title matches, but borrowed -> condition FALSE -> not added -> null
-        List<Book> books2 = new ArrayList<>();
-        books2.add(new Book("Clean Code", "Robert C. Martin", "Programming", true));
-        List<Book> r2 = new SI2026Lab2Main(books2).searchBookByTitle("Clean Code");
+        // A=T, B=F → услов FALSE → не се додава → враќа null
+        Library lib2 = new Library();
+        Book book2 = new Book("Clean Code", "Robert C. Martin", "Programming");
+        book2.setBorrowed(true);
+        lib2.addBook(book2);
+        List<Book> r2 = lib2.searchBookByTitle("Clean Code");
         assertNull(r2);
 
-        // A=F, B=T: title does NOT match, not borrowed -> condition FALSE -> null
-        List<Book> books3 = new ArrayList<>();
-        books3.add(new Book("Effective Java", "Joshua Bloch", "Programming", false));
-        List<Book> r3 = new SI2026Lab2Main(books3).searchBookByTitle("Clean Code");
+        // A=F, B=T → услов FALSE → не се додава → враќа null
+        Library lib3 = new Library();
+        lib3.addBook(new Book("Effective Java", "Joshua Bloch", "Programming"));
+        List<Book> r3 = lib3.searchBookByTitle("Clean Code");
         assertNull(r3);
 
-        // A=F, B=F: title does NOT match, and is borrowed -> condition FALSE -> null
-        List<Book> books4 = new ArrayList<>();
-        books4.add(new Book("Effective Java", "Joshua Bloch", "Programming", true));
-        List<Book> r4 = new SI2026Lab2Main(books4).searchBookByTitle("Clean Code");
+        // A=F, B=F → услов FALSE → не се додава → враќа null
+        Library lib4 = new Library();
+        Book book4 = new Book("Effective Java", "Joshua Bloch", "Programming");
+        book4.setBorrowed(true);
+        lib4.addBook(book4);
+        List<Book> r4 = lib4.searchBookByTitle("Clean Code");
         assertNull(r4);
     }
 
-    // =====================================================================
-    // Task 9b: Multiple Condition for borrowBook
-    // Condition: title.isEmpty() || author.isEmpty()
+    // =========================================================================
+    // Барање 9б — Multiple Condition за borrowBook
+    // Услов: title.isEmpty() || author.isEmpty()
     // A = title.isEmpty(),  B = author.isEmpty()
-    // =====================================================================
+    // Минимален број тест случаи: 4
+    // =========================================================================
     @Test
     public void borrowBookMultipleConditionTest() {
-        List<Book> books = new ArrayList<>();
-        books.add(new Book("Clean Code", "Robert C. Martin", "Programming", false));
-        SI2026Lab2Main library = new SI2026Lab2Main(books);
+        Library lib = new Library();
+        Book book = new Book("Clean Code", "Robert C. Martin", "Programming");
+        lib.addBook(book);
 
-        // A=T, B=T: both empty -> OR = TRUE -> throws
+        // A=T, B=T → OR = TRUE → фрла IllegalArgumentException
         try {
-            library.borrowBook("", "");
+            lib.borrowBook("", "");
             fail("Expected exception");
         } catch (IllegalArgumentException e) { /* expected */ }
 
-        // A=T, B=F: title empty, author not empty -> OR = TRUE -> throws
+        // A=T, B=F → OR = TRUE → фрла IllegalArgumentException
         try {
-            library.borrowBook("", "Robert C. Martin");
+            lib.borrowBook("", "Robert C. Martin");
             fail("Expected exception");
         } catch (IllegalArgumentException e) { /* expected */ }
 
-        // A=F, B=T: title not empty, author empty -> OR = TRUE -> throws
+        // A=F, B=T → OR = TRUE → фрла IllegalArgumentException
         try {
-            library.borrowBook("Clean Code", "");
+            lib.borrowBook("Clean Code", "");
             fail("Expected exception");
         } catch (IllegalArgumentException e) { /* expected */ }
 
-        // A=F, B=F: neither empty -> OR = FALSE -> proceeds normally
-        library.borrowBook("Clean Code", "Robert C. Martin");
-        assertTrue(books.get(0).isBorrowed());
+        // A=F, B=F → OR = FALSE → се продолжува нормално, книгата е позajмена
+        lib.borrowBook("Clean Code", "Robert C. Martin");
+        assertTrue(book.isBorrowed());
     }
 }
